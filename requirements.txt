@@ -1,0 +1,7 @@
+flwr==1.5.0
+torch==2.0.1
+torchvision==0.15.2
+streamlit==1.61.1
+matplotlib
+numpy
+pandas
