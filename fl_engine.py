@@ -3,9 +3,9 @@ import copy
 import numpy as np
 import torch
 import torch.nn as nn
-from models import FederatedSplitCNN
-from dataset import build_federated_dataloaders
-from compression import BandwidthTierManager, ClientErrorFeedbackBuffer, StochasticQuantizer8Bit
+from fl_models import FederatedSplitCNN
+from fl_dataset import build_federated_dataloaders
+from fl_compression import BandwidthTierManager, ClientErrorFeedbackBuffer, StochasticQuantizer8Bit
 
 def flatten_params(state_dict):
     """Flattens a state dict of tensors into a 1D tensor"""

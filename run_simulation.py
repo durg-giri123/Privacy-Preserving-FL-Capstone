@@ -3,9 +3,11 @@ CLI Runner to execute Federated Learning experiments and generate Table 4 & 5 re
 Usage:
     python run_simulation.py --dataset MNIST --rounds 5 --alpha 0.1
 """
+import sys
+import os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import argparse
 import json
-import os
 import pandas as pd
 from fl_engine import FederatedSimulationEngine
 

@@ -1,16 +1,19 @@
+import sys
+import os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
 import time
 import json
-import os
 import streamlit as st
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 import torch
 
-from dataset import get_base_dataset, partition_non_iid_dirichlet, build_federated_dataloaders
-from compression import BandwidthTierManager
+from fl_dataset import get_base_dataset, partition_non_iid_dirichlet, build_federated_dataloaders
+from fl_compression import BandwidthTierManager
 from fl_engine import FederatedSimulationEngine
-from models import FederatedSplitCNN
+from fl_models import FederatedSplitCNN
 
 # Page Configuration
 st.set_page_config(
