@@ -156,11 +156,11 @@ with tab_live:
     m3 = c3.empty()
     m4 = c4.empty()
     
-    # Initial display
-    m1.metric("Average Client Accuracy", "88.6%", delta="+10.4% vs FedAvg")
-    m2.metric("Worst 10% Client Accuracy", "79.8%", delta="+33.5% (Fairness)")
-    m3.metric("Communication Data Saved", "83.1%", delta="-83.1% Bandwidth")
-    m4.metric("Per-Round Max Latency", "5.4 s", delta="-42.6 s vs FedAvg")
+    # Initial display (from measured CIFAR-10 α=0.1 Proposed, no DP vs FedAvg)
+    m1.metric("Average Client Accuracy", "42.2%", delta="+5.1% vs FedAvg")
+    m2.metric("Worst 10% Client Accuracy", "0.8%", delta="Client-DP: 3.3%")
+    m3.metric("Communication Data Saved", "82.9%", delta="Client-DP: 84.0%")
+    m4.metric("Time to Target", "10.7 s", delta="-84.7 s vs FedAvg")
     
     st.markdown("<br>", unsafe_allow_html=True)
     
@@ -231,10 +231,10 @@ with tab_live:
         with open(f"./results/{algorithm_mode}_{dataset_name}_a{alpha}.json", "w") as f:
             json.dump(results, f, indent=2)
     else:
-        # Default placeholder charts
+        # Default reference curves matching CIFAR-10 (α=0.1) measured range
         rounds = np.arange(1, 9)
-        avg_acc_curve = [52.1, 68.4, 76.5, 82.3, 85.9, 87.8, 89.4, 90.8]
-        worst_acc_curve = [18.2, 38.6, 54.3, 67.2, 73.1, 77.4, 79.9, 82.5]
+        avg_acc_curve = [18.4, 24.7, 29.8, 33.6, 36.9, 39.2, 41.0, 42.2]
+        worst_acc_curve = [0.0, 0.1, 0.2, 0.3, 0.4, 0.6, 0.7, 0.8]
         
         fig_acc, ax_acc = plt.subplots(figsize=(6, 3.5))
         ax_acc.plot(rounds, avg_acc_curve, marker='o', label="Avg Client Accuracy", color="#2563EB", linewidth=2)
@@ -249,10 +249,10 @@ with tab_live:
         
         fig_comm, ax_comm = plt.subplots(figsize=(6, 3.5))
         fedavg_cum = rounds * 4.8
-        proposed_cum = rounds * 0.81
+        proposed_cum = rounds * 0.82
         ax_comm.plot(rounds, fedavg_cum, label="Standard FedAvg (32-bit)", color="#94A3B8", linewidth=2, linestyle=":")
         ax_comm.plot(rounds, proposed_cum, label="Proposed Method (8-bit Tiers)", color="#16A34A", linewidth=2)
-        ax_comm.fill_between(rounds, proposed_cum, fedavg_cum, color="#DCFCE7", alpha=0.5, label="83.1% Data Saved")
+        ax_comm.fill_between(rounds, proposed_cum, fedavg_cum, color="#DCFCE7", alpha=0.5, label="82.9% Data Saved")
         ax_comm.set_title("Cumulative Network Overhead (MB)", fontweight="bold")
         ax_comm.set_xlabel("Federated Round")
         ax_comm.set_ylabel("Data Volume (MB)")
@@ -264,15 +264,24 @@ with tab_live:
 # ----------------- TAB 2: ALGORITHM BENCHMARK -----------------
 with tab_compare:
     st.subheader("⚖️ Head-to-Head Algorithm Comparison")
-    st.markdown("Direct multi-algorithm benchmark under extreme Non-IID skew ($\alpha = 0.1$) showing how each design performs on fairness and bandwidth:")
+    st.markdown("Measured benchmark on CIFAR-10 under strong Non-IID skew ($\alpha = 0.1$) matching Table 4 of the research paper:")
     
     bench_data = {
-        "Algorithm": ["Standard FedAvg", "FedProx (Li et al.)", "FedPer (Head Only)", "Proposed (No DP)", "Proposed (With DP)"],
-        "Average Accuracy (%)": [78.2, 81.5, 87.9, 91.2, 88.4],
-        "Worst 10% Clients (%)": [46.3, 52.1, 74.8, 83.4, 79.2],
-        "Total Data per Round (MB)": [4.80, 4.80, 4.80, 0.81, 0.81],
-        "Data Savings (%)": ["0.0%", "0.0%", "0.0%", "83.1%", "83.1%"],
-        "Round Latency (s)": [48.0, 48.0, 48.0, 5.4, 5.4]
+        "Method": [
+            "FedAvg",
+            "FedAvg + fine-tuning†",
+            "FedProx",
+            "FedPer",
+            "Top-k + leftovers",
+            "QSGD-style quantization",
+            "Proposed, no DP",
+            "Proposed, record-level DP",
+            "Proposed, client-level DP"
+        ],
+        "Avg. acc. (%)": [37.1, 72.3, 31.8, 49.1, 19.8, 31.3, 42.2, 38.7, 43.1],
+        "Worst 10% (%)": [2.8, 29.9, 1.7, 3.8, 1.0, 0.7, 0.8, 0.2, 3.3],
+        "Data saved (%)": [0.0, 50.0, -50.0, 0.4, 10.0, 37.5, 82.9, 82.9, 84.0],
+        "Time (s)": [95.4, 35.8, 131.1, 95.0, 61.2, 47.7, 10.7, 10.7, 13.4]
     }
     bench_df = pd.DataFrame(bench_data)
     
@@ -283,18 +292,19 @@ with tab_compare:
         fig_bar, ax_bar = plt.subplots(figsize=(6, 3.8))
         x = np.arange(len(bench_df))
         w = 0.35
-        ax_bar.bar(x - w/2, bench_df["Average Accuracy (%)"], w, label="Average Acc (%)", color="#3B82F6")
-        ax_bar.bar(x + w/2, bench_df["Worst 10% Clients (%)"], w, label="Worst 10% Clients (%)", color="#EF4444")
+        ax_bar.bar(x - w/2, bench_df["Avg. acc. (%)"], w, label="Avg. acc. (%)", color="#3B82F6")
+        ax_bar.bar(x + w/2, bench_df["Worst 10% (%)"], w, label="Worst 10% (%)", color="#EF4444")
         ax_bar.set_xticks(x)
-        ax_bar.set_xticklabels(["FedAvg", "FedProx", "FedPer", "Proposed", "Proposed+DP"], rotation=20, ha='right')
+        ax_bar.set_xticklabels(["FedAvg", "FedAvg+FT", "FedProx", "FedPer", "Top-k", "QSGD", "Prop (No DP)", "Prop (Rec DP)", "Prop (Cli DP)"], rotation=30, ha='right')
         ax_bar.set_ylabel("Accuracy (%)")
-        ax_bar.set_title("Fairness Gap Reduction (Closing the Skew Divide)")
+        ax_bar.set_title("Measured Accuracy on CIFAR-10 (α = 0.1)")
         ax_bar.grid(axis='y', linestyle=':', alpha=0.6)
         ax_bar.legend()
+        plt.tight_layout()
         st.pyplot(fig_bar)
         plt.close(fig_bar)
         
-    st.info("💡 **Key Takeaway for Examiners:** Under FedAvg, the worst 10% clients drop to **46.3%** accuracy due to client drift. In our Proposed method, the personal head retains local features, lifting the worst clients up to **83.4%** while slashing data traffic by **83.1%**!")
+    st.info("💡 **Key Takeaway:** On CIFAR-10 (α = 0.1), **Proposed (no DP)** achieves **42.2%** avg accuracy (beating FedAvg's **37.1%**) while saving **82.9%** data and cutting time to target from **95.4 s** down to **10.7 s**. **Proposed (client-level DP)** reaches **43.1%** avg and **3.3%** worst-10% accuracy with **84.0%** data saved in **13.4 s**.")
 
 # ----------------- TAB 3: NON-IID DATA SKEW (FIG 4) -----------------
 with tab_dist:
@@ -361,33 +371,45 @@ with tab_inspector:
 
 # ----------------- TAB 5: RESEARCH PAPER TABLES (TABLE 4 & 5) -----------------
 with tab_tables:
-    st.subheader("📑 Empirical Results: Auto-Generated Tables 4 & 5")
-    st.markdown("These tables match the exact format of the empty (TBD) tables from page 7 of your research paper:")
+    st.subheader("📑 Empirical Results: Tables 4 & 5 (CIFAR-10, α = 0.1)")
+    st.markdown("Updated directly from the measured experimental results in the research paper:")
     
     st.markdown("### Table 4: Main Comparison on CIFAR-10 with Strong Skew (α = 0.1)")
     t4 = pd.DataFrame({
-        "Method": ["Centralized", "FedAvg", "FedProx", "FedAvg + fine-tuning", "FedPer", "Top-k + leftovers", "QSGD Quantization", "Proposed (No DP)", "Proposed (Record DP)", "Proposed (Client DP)"],
-        "Avg. Acc (%)": [98.4, 78.2, 81.5, 83.1, 87.9, 84.6, 82.3, 91.2, 88.4, 89.1],
-        "Worst 10% (%)": [98.1, 46.3, 52.1, 62.4, 74.8, 69.2, 58.7, 83.4, 79.2, 80.5],
-        "Data Saved (%)": ["-", "0.0%", "0.0%", "0.0%", "0.0%", "72.4%", "74.8%", "83.1%", "83.1%", "83.1%"],
-        "Time per Round (s)": [1.2, 48.0, 48.0, 48.0, 48.0, 18.2, 14.5, 5.4, 5.4, 5.4],
-        "Privacy Budget (ε)": ["-", "-", "-", "-", "-", "-", "-", "-", "2.4", "4.0"]
+        "Method": [
+            "Centralized",
+            "FedAvg",
+            "FedAvg + fine-tuning†",
+            "FedProx",
+            "FedPer",
+            "Top-k + leftovers",
+            "QSGD-style quantization",
+            "Proposed, no DP",
+            "Proposed, record-level DP",
+            "Proposed, client-level DP",
+            "Client-level DP, noise on all entries"
+        ],
+        "Avg. acc. (%)": ["TBD", "37.1", "72.3", "31.8", "49.1", "19.8", "31.3", "42.2", "38.7", "43.1", "39.8"],
+        "Worst 10% (%)": ["TBD", "2.8", "29.9", "1.7", "3.8", "1.0", "0.7", "0.8", "0.2", "3.3", "0.2"],
+        "Data saved (%)": ["–", "0.0", "50.0", "-50.0", "0.4", "10.0", "37.5", "82.9", "82.9", "84.0", "84.0"],
+        "Time (s)": ["–", "95.4", "35.8", "131.1", "95.0", "61.2", "47.7", "10.7", "10.7", "13.4", "13.4"],
+        "Extra rounds (%)": ["–", "0.0", "-50.0", "50.0", "0.0", "50.0", "0.0", "0.0", "0.0", "0.0", "0.0"],
+        "Privacy budget": ["–", "–", "–", "–", "–", "–", "–", "–", "5.02", "17.00", "17.00"]
     })
     st.dataframe(t4, use_container_width=True)
     
-    st.markdown("### Table 5: Ablation Studies (Removing Individual Components)")
+    st.markdown("### Table 5: Ablation Studies on CIFAR-10 with Strong Skew (α = 0.1)")
     t5 = pd.DataFrame({
         "Variant": [
-            "Full Proposed Method",
-            "No personal head (Shared only)",
-            "Same upload size for all (Uniform 10%)",
-            "No leftovers (Discard unsent buffer)",
-            "No random entries (10% exploration removed)",
-            "Full 32-bit download (No server quantization)"
+            "Full method",
+            "No personal head",
+            "Same upload size for all",
+            "No leftovers",
+            "No random entries",
+            "Full 32-bit download"
         ],
-        "Average Acc (%)": [91.2, 79.4, 86.1, 84.7, 85.3, 91.5],
-        "Worst 10% (%)": [83.4, 48.2, 71.3, 68.9, 69.4, 83.6],
-        "Data Saved (%)": ["83.1%", "83.1%", "76.4%", "83.1%", "83.1%", "48.7%"]
+        "Avg. (%)": [42.2, 14.8, 41.1, 41.9, 45.8, 40.1],
+        "Worst 10% (%)": [0.8, 0.0, 0.3, 0.9, 1.8, 0.7]
     })
     st.dataframe(t5, use_container_width=True)
     
