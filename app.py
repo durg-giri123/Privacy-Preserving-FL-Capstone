@@ -348,13 +348,13 @@ with tab_inspector:
     col_ci1, col_ci2 = st.columns([1, 1.2])
     with col_ci1:
         st.markdown(f"""
-        <div style="background: #F1F5F9; padding: 18px; border-radius: 10px; border-left: 6px solid #2563EB;">
+        <div style="background: rgba(37, 99, 235, 0.12); padding: 18px; border-radius: 10px; border: 1px solid rgba(59, 130, 246, 0.35); border-left: 6px solid #3B82F6;">
             <h3 style="margin: 0 0 10px 0;">{selected_client} Profile</h3>
-            <p><b>Institution Type:</b> {tinfo['name']}</p>
-            <p><b>Assigned Tier:</b> Tier {tier}</p>
-            <p><b>Upload Link Speed:</b> {tinfo['speed_mbps']} Mbps</p>
-            <p><b>Download Link Speed:</b> {tinfo['speed_mbps']*2} Mbps</p>
-            <p><b>Sparse Upload Ratio:</b> {int(tinfo['ratio']*100)}% of model</p>
+            <p style="margin: 6px 0;"><b>Institution Type:</b> {tinfo['name']}</p>
+            <p style="margin: 6px 0;"><b>Assigned Tier:</b> Tier {tier}</p>
+            <p style="margin: 6px 0;"><b>Upload Link Speed:</b> {tinfo['speed_mbps']} Mbps</p>
+            <p style="margin: 6px 0;"><b>Download Link Speed:</b> {tinfo['speed_mbps']*2} Mbps</p>
+            <p style="margin: 6px 0;"><b>Sparse Upload Ratio:</b> {int(tinfo['ratio']*100)}% of model</p>
         </div>
         """, unsafe_allow_html=True)
         
